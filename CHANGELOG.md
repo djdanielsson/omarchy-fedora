@@ -5,9 +5,12 @@ All notable changes to this image. Dates are UTC. The live system on the T14s is
 ## [Unreleased]
 
 ### Changed
-- Base image bumped to `quay.io/fedora/fedora-bootc:45`; GHCR/ISO tags are now `:45` / `YYYYMMDD-45` / `omarchy-fedora-45-iso`. RPM Fusion release packages updated to 45.
-- Caelestia COPR pinned to its `fedora-44` chroot: `randalthor17/caelestia-fedora` has no fedora-45 build yet.
+- Base remains `quay.io/fedora/fedora-bootc:44`; GHCR/ISO tags stay `:44` / `YYYYMMDD-44` / `omarchy-fedora-44-iso`. The attempted Fedora 45 bump was reverted — see Fixed.
 - Firefox now ships as Flathub `org.mozilla.firefox` (Downloads-only sandbox) instead of the Fedora RPM.
+
+### Fixed
+- Reverted the Fedora 45 bump: every build since 2026-11-16 failed. F45 ships Python 3.15, which cannot satisfy `caelestia-cli`/`caelestia-shell` from the fedora-44 COPR (`python(abi) = 3.14`, `python3.14dist(pillow)`). F45 migration is deferred until Caelestia publishes an F45 build.
+- `fontawesome-fonts` was renamed upstream; both F44 and F45 now ship `fontawesome-fonts-all` (same free+brands set), so the package list uses that name.
 
 ### Added
 - Steam via Flathub `com.valvesoftware.Steam`, installed by `omarchy-firstboot-flatpak.service` (fresh installs only).

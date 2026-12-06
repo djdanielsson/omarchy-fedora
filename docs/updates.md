@@ -4,7 +4,7 @@ This is image-mode — no `dnf upgrade` on the client.
 
 ```bash
 bootc status                         # tracked image + staged
-sudo bootc update                    # fetch :45, stage for next boot
+sudo bootc update                    # fetch :44, stage for next boot
 sudo bootc upgrade --apply --reboot  # fetch + reboot into it
 sudo bootc rollback                  # previous deployment
 flatpak update                       # Bitwarden, Firefox, LocalSend, Steam, etc.
