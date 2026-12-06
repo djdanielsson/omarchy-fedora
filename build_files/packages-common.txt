@@ -108,6 +108,9 @@ libinput-utils
 xorg-x11-drv-libinput
 xorg-x11-drv-evdev
 adwaita-cursor-theme
+# Gamepad/joystick/VR udev rules (Fedora `updates`, noarch). The Steam
+# Flatpak warns without these; hidraw access belongs in the immutable image.
+steam-devices
 
 # --- system drivers: Intel iGPU only (your choice) ---
 # Fedora splits wifi firmware out of linux-firmware (weak deps not installed

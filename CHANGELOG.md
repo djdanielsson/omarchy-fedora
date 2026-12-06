@@ -11,6 +11,7 @@ All notable changes to this image. Dates are UTC. The live system on the T14s is
 
 ### Added
 - Steam via Flathub `com.valvesoftware.Steam`, installed by `omarchy-firstboot-flatpak.service` (fresh installs only).
+- `steam-devices` (gamepad/joystick/VR udev rules) so the Steam Flatpak stops warning about missing input-device permissions.
 
 ## 2026-09-12
 

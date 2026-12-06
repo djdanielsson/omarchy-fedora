@@ -17,7 +17,7 @@ Lock screen is the Omarchy shell (`omarchy.lock`), not Caelestia — Caelestia's
 
 ## System
 
-cups + filters, `dosfstools`/`exfatprogs`/`nvme-cli`/`smartmontools`, NetworkManager + wifi stack (see below), `upower`, `xdg-desktop-portal`, libinput + `xorg-x11-drv-*` + `adwaita-cursor-theme`.
+cups + filters, `dosfstools`/`exfatprogs`/`nvme-cli`/`smartmontools`, NetworkManager + wifi stack (see below), `upower`, `xdg-desktop-portal`, libinput + `xorg-x11-drv-*` + `adwaita-cursor-theme`, `steam-devices` (gamepad/VR udev rules for the Steam Flatpak).
 
 ### Wi-Fi / audio firmware (must be explicit)
 
