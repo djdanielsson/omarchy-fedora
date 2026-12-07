@@ -1,0 +1,81 @@
+#!/bin/bash
+
+# omarchy:summary=Record whether a bootc OS image update is available or staged
+# omarchy:hidden=true
+# Runs as root from omarchy-image-update-check.timer. `bootc upgrade --check`
+# pulls registry metadata and needs root, so the user-facing widget cannot run
+# it; this writes a world-readable state file that omarchy-update-available
+# reads instead.
+#
+# State: /var/lib/omarchy/image-update.json
+#   {"checked": <epoch>, "available": bool, "staged": bool,
+#    "version": "<booted>", "staged_version": "<staged>", "error": "<text>"}
+#
+# `available` means the registry has an image the running system is not on.
+# `staged` means a deployment is already queued and a reboot applies it —
+# normally because bootc-fetch-apply-updates.timer staged it. When both are
+# true, staged wins for the user: there is nothing left to fetch.
+
+set -uo pipefail
+
+state_dir=${OMARCHY_IMAGE_STATE_DIR:-/var/lib/omarchy}
+state="$state_dir/image-update.json"
+
+mkdir -p "$state_dir"
+chmod 0755 "$state_dir"
+
+# Not a bootc host: leave nothing behind that could light an indicator.
+if ! command -v bootc >/dev/null 2>&1; then
+  rm -f "$state"
+  exit 0
+fi
+
+# Whatever the last run believed. A failed check keeps it rather than flapping
+# the icon off because the registry was unreachable once.
+prev_available=false
+if [[ -r $state ]]; then
+  [[ $(jq -r '.available // false' "$state" 2>/dev/null) == true ]] && prev_available=true
+fi
+
+version=""
+staged_version=""
+staged=false
+
+status=$(bootc status --json 2>/dev/null) || status=""
+if [[ -n $status ]]; then
+  version=$(jq -r '.status.booted.image.version // .status.booted.version // empty' <<<"$status" 2>/dev/null)
+  if jq -e '.status.staged' <<<"$status" >/dev/null 2>&1; then
+    staged=true
+    staged_version=$(jq -r '.status.staged.image.version // .status.staged.version // empty' <<<"$status" 2>/dev/null)
+  fi
+fi
+
+# --check prints "Update available for: ..." or "No changes in: ...". Its exit
+# status is not documented for the up-to-date case, so read the output.
+check_out=$(timeout 120 bootc upgrade --check 2>&1)
+available=$prev_available
+error=""
+
+if grep -q 'Update available for:' <<<"$check_out"; then
+  available=true
+elif grep -q 'No changes in:' <<<"$check_out"; then
+  available=false
+else
+  # Offline, registry refused, auth missing: keep the last answer and record
+  # why, so a transient failure does not quietly hide a real update.
+  error=$(printf '%s' "$check_out" | tr '\n' ' ' | cut -c1-400)
+fi
+
+# A staged deployment is local truth and worth showing even when the check
+# failed; nothing about it depends on the network.
+jq -n \
+  --argjson checked "$(date +%s)" \
+  --argjson available "$available" \
+  --argjson staged "$staged" \
+  --arg version "$version" \
+  --arg staged_version "$staged_version" \
+  --arg error "$error" \
+  '{checked: $checked, available: $available, staged: $staged,
+    version: $version, staged_version: $staged_version, error: $error}' \
+  >"$state.tmp" && mv "$state.tmp" "$state"
+chmod 0644 "$state"

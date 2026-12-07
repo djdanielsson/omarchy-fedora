@@ -131,6 +131,9 @@ systemctl --global enable omarchy-tailscale-receive.service || true
 # bootc auto-update check (image-mode updates come from GHCR container, not dnf)
 # Weekly GHCR rebuild + `bootc upgrade` on client pulls it. Enable timer for staged check.
 systemctl enable bootc-fetch-apply-updates.timer || true
+# Record whether the registry has a newer OS image for the bar's update icon.
+# Separate from the auto-updater above: that stages silently, this only reports.
+systemctl enable omarchy-image-update-check.timer || true
 
 # Fingerprint auth via Fedora-native authselect (sudo through system-auth).
 # No enrolled fingers at build time; pam_fprintd ignores and password applies

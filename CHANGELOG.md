@@ -28,6 +28,10 @@ All notable changes to this image. Dates are UTC. The live system on the T14s is
 
 ### Fixed
 - The menu's `trigger.capture.screenshot` row was unreachable: it declared parent `trigger.capture`, which did not exist, so the row never rendered. The parent is now defined.
+- Update indicator now covers the OS image, not just Flatpak. `omarchy-image-update-check.timer` (root, boot + 6 h) runs `bootc upgrade --check` and writes `/var/lib/omarchy/image-update.json`; `omarchy-update-available` reads it, so the icon distinguishes "image update available" from "staged: reboot to apply". The check keeps its previous answer when the registry is unreachable and records the error.
+- Bar update widget was an older copy: it now re-checks when NetworkManager reports full connectivity (a check that ran before Wi-Fi came up used to hide the icon for six hours) and no longer drops a refresh requested while a check is running.
+- `omarchy-update` now stages the OS image (`sudo bootc upgrade`) instead of only printing a hint, refreshes the state file, and refreshes the indicator rather than clearing it, so a staged image still shows as "reboot to apply".
+- Menu: added `Update` (check and apply, plus a `Reboot to apply image update` row that only appears while a deployment is staged).
 
 ## 2026-09-12
 

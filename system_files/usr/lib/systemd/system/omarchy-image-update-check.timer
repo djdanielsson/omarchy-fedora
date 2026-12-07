@@ -1,0 +1,14 @@
+[Unit]
+Description=Periodically check for a bootc OS image update
+
+[Timer]
+# Shortly after boot (network usually up by then) and every six hours after,
+# matching the bar widget's own refresh interval.
+OnBootSec=3min
+OnUnitActiveSec=6h
+RandomizedDelaySec=10min
+Persistent=true
+Unit=omarchy-image-update-check.service
+
+[Install]
+WantedBy=timers.target

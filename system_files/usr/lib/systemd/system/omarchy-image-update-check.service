@@ -1,0 +1,12 @@
+[Unit]
+Description=Check whether a bootc OS image update is available
+Documentation=man:bootc-upgrade(8)
+# Registry metadata needs the network; a failure is recorded, not fatal.
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/share/omarchy-fedora/bin/omarchy-image-update-check
+Nice=10
+IOSchedulingClass=idle

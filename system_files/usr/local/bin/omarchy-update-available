@@ -1,18 +1,41 @@
 #!/bin/bash
 # omarchy:summary=Check whether Fedora updates are available.
 # Fedora bootc port of upstream omarchy-update-available (which uses pacman).
-# Reports pending Flatpak updates (user-actionable). OS image updates arrive
-# via `bootc upgrade` from GHCR (see omarchy-update); detecting a staged image
-# needs root, so the widget only tracks Flatpak here.
+# Two sources:
+#   - Flatpak apps (checked here, as the user; the image installs them --system).
+#   - The bootc OS image, from the state file omarchy-image-update-check.timer
+#     writes as root, because `bootc upgrade --check` needs root and the
+#     registry.
 # Contract: print lines + exit 0 when updates exist, else "up to date" + exit 1.
 set -uo pipefail
 
-updates="$(flatpak remote-ls --updates --columns=application 2>/dev/null | grep -v '^$' || true)"
+IMAGE_STATE=${OMARCHY_IMAGE_STATE:-/var/lib/omarchy/image-update.json}
+
+updates="$(flatpak remote-ls --system --updates --columns=application 2>/dev/null | grep -v '^$' || true)"
+
+image_pending=0
+image_reboot=0
+if [[ -r $IMAGE_STATE ]]; then
+  if [[ $(jq -r '.staged // false' "$IMAGE_STATE" 2>/dev/null) == true ]]; then
+    image_pending=1
+    image_reboot=1
+  elif [[ $(jq -r '.available // false' "$IMAGE_STATE" 2>/dev/null) == true ]]; then
+    image_pending=1
+  fi
+fi
 
 if [[ -n $updates ]]; then
   printf '%s\n' "$updates"
-  exit 0
-else
-  echo "System is up to date"
-  exit 1
 fi
+if (( image_reboot )); then
+  echo "OS image staged: reboot to apply"
+elif (( image_pending )); then
+  echo "OS image update available"
+fi
+
+if [[ -n $updates ]] || (( image_pending )); then
+  exit 0
+fi
+
+echo "System is up to date"
+exit 1

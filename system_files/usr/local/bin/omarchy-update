@@ -1,11 +1,52 @@
 #!/bin/bash
-# omarchy:summary=Apply Fedora updates (Flatpak now, image on next boot)
+# omarchy:summary=Apply Fedora updates (Flatpak now, OS image staged for next boot)
 # Fedora bootc port of upstream omarchy-update (which runs pacman).
-# Flatpak apps update in place; the OS image itself updates via
-# `bootc upgrade` (GHCR :45) + reboot. Safe to run from the update widget.
+# Flatpak apps update in place. The OS image is fetched with `bootc upgrade`,
+# which stages it; ostree-finalize-staged applies it at shutdown, or reboot
+# when it suits. Safe to run from the update widget.
+#
+# Needs to be interactive: `bootc` asks for root, so this belongs in the
+# floating terminal the widget opens rather than in a background unit.
 set -uo pipefail
 
-flatpak update -y --system
+IMAGE_STATE=${OMARCHY_IMAGE_STATE:-/var/lib/omarchy/image-update.json}
+
+image_staged() { [[ -r $IMAGE_STATE ]] && [[ $(jq -r '.staged // false' "$IMAGE_STATE" 2>/dev/null) == true ]]; }
+image_available() { [[ -r $IMAGE_STATE ]] && [[ $(jq -r '.available // false' "$IMAGE_STATE" 2>/dev/null) == true ]]; }
+
+flatpak_ok=0
+if flatpak update -y --system; then
+  flatpak_ok=1
+  echo
+  echo "Flatpak updates done."
+else
+  echo
+  echo "Flatpak update failed (see above); the OS image step still runs." >&2
+fi
 echo
-echo "Flatpak updates done."
-echo "OS image: run 'sudo bootc upgrade --apply --reboot' to fetch + reboot into the latest image."
+
+if image_staged; then
+  echo "An OS image update is already staged."
+  echo "Reboot (or shut down) to apply it."
+elif image_available; then
+  echo "Fetching the OS image update (needs root)..."
+  if sudo bootc upgrade; then
+    echo
+    echo "OS image staged. Reboot (or shut down) to apply it."
+    # Refresh the state file so the indicator now says "reboot to apply"
+    # instead of "update available". Cached sudo timestamp makes this free.
+    sudo omarchy-image-update-check || true
+  else
+    echo "OS image upgrade failed; the running system is unchanged." >&2
+  fi
+else
+  echo "OS image: no update available."
+fi
+
+# Re-check the indicator against what is actually left, rather than clearing
+# it: after staging the image there is still something for it to say.
+omarchy-shell -q omarchy.system-update refresh || true
+
+# The terminal is left open by omarchy-launch-floating-terminal-with-presentation,
+# so say plainly whether the app half of the update worked.
+(( flatpak_ok )) || exit 1
