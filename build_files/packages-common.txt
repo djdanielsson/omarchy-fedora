@@ -234,3 +234,10 @@ rofi
 # fuzzel stays via caelestia-cli dep; wofi pulled as needed.
 # bitwarden via flatpak com.bitwarden.desktop in build.sh (per 2026-09-10)
 # ufw -> firewalld on Fedora (native to Atomic)
+
+# --- Ported from upstream omarchy (2026-12) ---
+# v4l-utils: omarchy-capture-webcam-list enumerates capture-capable /dev/video*
+# nodes for the webcam overlay in screen recording.
+# file: omarchy-transcode reads the MIME type to pick picture vs video.
+v4l-utils
+file

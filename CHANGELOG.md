@@ -15,6 +15,19 @@ All notable changes to this image. Dates are UTC. The live system on the T14s is
 ### Added
 - Steam via Flathub `com.valvesoftware.Steam`, installed by `omarchy-firstboot-flatpak.service` (fresh installs only).
 - `steam-devices` (gamepad/joystick/VR udev rules) so the Steam Flatpak stops warning about missing input-device permissions.
+- Ported from upstream omarchy (bash-only, no Lua-layer changes): `omarchy-weather-location` / `-status` / `-icon`, `omarchy-capture-webcam-list` + `omarchy-capture-screenrecording-with-webcam`, `omarchy-transcode` + its `omarchy-menu-file` picker, `omarchy-tailscale-send` / `-receive`, `omarchy-crash-watch` / `-mute` / `omarchy-toggle-crash-capture`, and the small helpers they need (`omarchy-toggle`, `omarchy-toggle-enabled`, `omarchy-notification-wait`).
+- Two user units, enabled globally in `build.sh`: `omarchy-crash-watch.service` (crash/OOM toasts) and `omarchy-tailscale-receive.service` (Taildrop into `~/Downloads`). Both pin `PATH` so `omarchy-*` helpers resolve before uwsm exports the session environment.
+- `v4l-utils` (webcam enumeration) and `file` (MIME detection for transcode) in the package set; `etc/systemd/journald.conf.d/10-omarchy.conf` bounds journal size so the crash watcher does not map a large journal into RAM.
+- Menu: `Trigger > Capture` now exists as a parent (with screenrecord variants incl. webcam), plus `Trigger > Transcode` and `Trigger > Toggle > Crash Capture On/Off`.
+
+### Notes on the ports
+- Upstream's `omarchy-i18n` layer is not vendored, so the ported scripts carry literal English strings. Re-porting the i18n layer would mean vendoring ~100 language files; not done.
+- `omarchy-tailscale-send` requires the machine and files as arguments (no portal file chooser: `omarchy-file-select` is not vendored).
+- `omarchy-tailscale-receive` saves clipboard transfers into `Taildrop Clipboard/` and previews them, but has no one-click "put on clipboard" action — this image's `omarchy-notification-send` has no `--action`/`--sticky`.
+- `omarchy-crash-watch` has no "diagnose with AI" action (no agent layer in this image); crashes are announced with PID, signal and executable, and per-program muting works via `omarchy crash mute`.
+
+### Fixed
+- The menu's `trigger.capture.screenshot` row was unreachable: it declared parent `trigger.capture`, which did not exist, so the row never rendered. The parent is now defined.
 
 ## 2026-09-12
 

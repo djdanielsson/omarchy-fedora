@@ -125,6 +125,9 @@ systemctl enable omarchy-tzupdate.timer || true
 chmod 0440 /etc/sudoers.d/omarchy-dns 2>/dev/null || true
 # Caelestia shell (lock screen) autostart if the COPR ships a user unit
 systemctl --global enable caelestia-shell.service 2>/dev/null || true
+# Crash/OOM notifications and Taildrop receiving for the logged-in user
+systemctl --global enable omarchy-crash-watch.service || true
+systemctl --global enable omarchy-tailscale-receive.service || true
 # bootc auto-update check (image-mode updates come from GHCR container, not dnf)
 # Weekly GHCR rebuild + `bootc upgrade` on client pulls it. Enable timer for staged check.
 systemctl enable bootc-fetch-apply-updates.timer || true

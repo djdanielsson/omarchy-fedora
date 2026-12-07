@@ -1,0 +1,18 @@
+[Unit]
+Description=Save incoming Taildrop files to the downloads directory
+After=graphical-session.target
+PartOf=graphical-session.target
+# tailscale must be installed; the CLI is a no-op until it is up and logged in,
+# in which case the receiver retries on its own.
+ConditionPathExists=/usr/bin/tailscale
+
+[Service]
+Type=simple
+# Fixed PATH so omarchy-notification-send resolves even if uwsm has not exported the session PATH yet.
+Environment=PATH=/usr/share/omarchy-fedora/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/share/omarchy-fedora/bin/omarchy-tailscale-receive
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
