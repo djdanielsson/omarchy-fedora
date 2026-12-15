@@ -59,9 +59,10 @@ jobs:
   # and the ISO is the expensive half of the pipeline.
   iso:
     needs: build
-    if: github.event_name != 'pull_request'
-    # 22.04: the 24.04 runner's AppArmor policy blocks osbuild's nested mounts
-    # ("mount: /run/osbuild/tree/dev: permission denied").
+    # Manual only: osbuild still fails on GitHub-hosted runners (22.04 gets past
+    # the mount restriction but rpm unpacking then fails on the runner's disk/
+    # network), so the ISO is built on demand instead of gating every push.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
     permissions:
       contents: read
