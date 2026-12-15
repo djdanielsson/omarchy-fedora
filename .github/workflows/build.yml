@@ -99,7 +99,7 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/omarchy-fedora:${{ steps.tags.outputs.ver }}
 
       - name: Upload ISO artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: omarchy-fedora-${{ steps.tags.outputs.ver }}-iso
           path: ./output/*.iso
