@@ -84,6 +84,11 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Pull the built image into root's container storage
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          sudo podman pull ghcr.io/${{ github.repository_owner }}/omarchy-fedora:${{ steps.tags.outputs.ver }}
+
       - name: Build ISO with bootc-image-builder
         run: |
           mkdir -p ./output
