@@ -7,44 +7,23 @@ ARCH="$(uname -m)" # x86_64 or aarch64
 # 1. Repos: dnf5 plugin names (this image uses dnf5, not dnf4)
 dnf install -y 'dnf5-command(copr)' dnf5-plugins
 
-# Hyprland + Omarchy ports (fedora-44 x86_64 chroots):
+# Hyprland + Omarchy ports (fedora-44):
 # - agaspar/omedora-4: hyprland, hyprpicker, hyprsunset, xdg-desktop-portal-hyprland,
 #   hyprland-guiutils, uwsm, lazygit, starship, tensaku, herdr, omedora-nerd-fonts, ...
 # - whelanh/omarchy: aether, cliamp, omacalc, omacut, omawrite, hyprland-preview-share-picker
-# - randalthor17/caelestia-fedora: caelestia-shell + caelestia-cli built against
-#   plain quickshell (gmanka/caelestia was dropped: it hard-requires quickshell-git,
-#   which conflicts with stock AND omedora-4 quickshell).
+# - Caelestia COPR omitted: it only has fedora-44 builds (incompatible with F45).
 # NOTE: single Hyprland source only. denorath/navigator-hyprland was dropped because its
 # hyprutils 0.10 conflicts with omedora-4's hyprutils 0.13/0.14. Lock/idle use stock
 # swaylock+swayidle instead of hyprlock+hypridle (see packages-common.txt).
-# quickshell intentionally NOT from COPR — it is in stock Fedora 44.
+# quickshell intentionally NOT from COPR — it is in stock Fedora 45.
 for copr in agaspar/omedora-4 whelanh/omarchy; do
   dnf copr enable -y "$copr" || echo "WARNING: COPR $copr enable failed"
 done
 
-# Caelestia lock uses the fedora-44 chroot (matches the base release). If/when
-# the base moves to a newer Fedora and upstream publishes a matching build,
-# delete this explicit repo and add randalthor17/caelestia-fedora back to the
-# loop above.
-rpm --import https://download.copr.fedorainfracloud.org/results/randalthor17/caelestia-fedora/pubkey.gpg || \
-  echo "WARNING: caelestia key import failed"
-cat > /etc/yum.repos.d/_copr_randalthor17-caelestia-fedora.repo <<'EOF'
-[copr:copr.fedorainfracloud.org:randalthor17:caelestia-fedora]
-name=Copr repo for caelestia-fedora owned by randalthor17 (fedora-44 chroot)
-baseurl=https://download.copr.fedorainfracloud.org/results/randalthor17/caelestia-fedora/fedora-44-x86_64/
-type=rpm-md
-skip_if_unavailable=True
-gpgcheck=1
-gpgkey=https://download.copr.fedorainfracloud.org/results/randalthor17/caelestia-fedora/pubkey.gpg
-repo_gpgcheck=0
-enabled=1
-enabled_metadata=1
-EOF
-
 # RPM Fusion free+nonfree needed for: vlc, obs-studio extras, intel-media-driver extras, codecs
 dnf install -y \
-  https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-44.noarch.rpm \
-  https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-44.noarch.rpm || echo "WARNING: rpmfusion install failed"
+  https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-45.noarch.rpm \
+  https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-45.noarch.rpm || echo "WARNING: rpmfusion install failed"
 
 # Tailscale repo (per 2026-09-10: tailscale wanted, Intel-only image)
 # 2026-09-12 fix: import repo GPG key non-interactively, otherwise every dnf
@@ -123,8 +102,6 @@ systemctl --global enable omarchy-firstrun-theme.service || true
 systemctl enable omarchy-tzupdate.timer || true
 # sudoers for passwordless desktop helpers (DNS switch from UI)
 chmod 0440 /etc/sudoers.d/omarchy-dns 2>/dev/null || true
-# Caelestia shell (lock screen) autostart if the COPR ships a user unit
-systemctl --global enable caelestia-shell.service 2>/dev/null || true
 # bootc auto-update check (image-mode updates come from GHCR container, not dnf)
 # Weekly GHCR rebuild + `bootc upgrade` on client pulls it. Enable timer for staged check.
 systemctl enable bootc-fetch-apply-updates.timer || true
@@ -140,7 +117,7 @@ flatpak install -y --system flathub com.bitwarden.desktop || echo "WARNING: bitw
 # Tailscale sysusers/tmpfiles handled by rpm; no `tailscale up` at build time
 
 # 6. Remove anything pulled in by base we explicitly don't want
-# fedora-bootc:44 is minimal already — nothing to remove here.
+# fedora-bootc:45 is minimal already — nothing to remove here.
 # We deliberately do NOT install: docker*, chromium, webapps, clang/llvm/ruby/lua toolchains.
 # No second terminal per owner choice — Warp only (foot omitted on purpose).
 
